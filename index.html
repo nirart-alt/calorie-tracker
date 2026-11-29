@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>CalTrack — Daily Calorie Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">🔥</span> CalTrack</div>
+    <button id="btnSettings" class="icon-btn" aria-label="Settings">⚙️</button>
+  </header>
+
+  <main>
+    <!-- Date navigation -->
+    <section class="date-nav">
+      <button id="btnPrevDay" class="icon-btn" aria-label="Previous day">‹</button>
+      <button id="btnToday" class="date-label" title="Jump to today"></button>
+      <button id="btnNextDay" class="icon-btn" aria-label="Next day">›</button>
+    </section>
+
+    <!-- Summary -->
+    <section class="card summary">
+      <div class="summary-main">
+        <div class="kcal-big"><span id="sumConsumed">0</span><span class="kcal-unit">kcal</span></div>
+        <div class="summary-sub">
+          <span id="sumGoalLabel">Goal 2000</span>
+          <span id="sumRemaining" class="remaining">Remaining 2000</span>
+        </div>
+      </div>
+      <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+      <div class="macros" id="macroRow" hidden>
+        <span id="macroProtein"></span><span id="macroCarbs"></span><span id="macroFat"></span>
+      </div>
+    </section>
+
+    <!-- Quick input -->
+    <section class="card input-card">
+      <label class="input-label" for="foodInput">What did you eat?</label>
+      <textarea id="foodInput" rows="2" placeholder="e.g. two slices of bread with cheese, coffee with milk"></textarea>
+      <div class="btn-row">
+        <button id="btnEstimate" class="btn primary">Estimate kcal</button>
+        <button id="btnAiEstimate" class="btn ghost" hidden>AI estimate</button>
+        <button id="btnScan" class="btn ghost">📷 Barcode</button>
+      </div>
+      <details class="manual-add">
+        <summary>Add manually</summary>
+        <div class="btn-row">
+          <input id="manualName" type="text" placeholder="Item name">
+          <input id="manualKcal" type="number" inputmode="numeric" placeholder="kcal" min="0">
+          <button id="btnManualAdd" class="btn primary small">Add</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- Estimation results -->
+    <section id="resultsArea" class="results" hidden>
+      <div class="results-head">
+        <h2>Estimates</h2>
+        <button id="btnAddAll" class="btn primary small">Add all</button>
+      </div>
+      <div id="resultsList"></div>
+    </section>
+
+    <!-- Entries for the day -->
+    <section class="entries">
+      <h2 id="entriesTitle">Today's food</h2>
+      <ul id="entryList" class="entry-list"></ul>
+      <p id="emptyMsg" class="empty-msg">Nothing logged yet for this day.</p>
+    </section>
+
+    <!-- History -->
+    <section class="history">
+      <h2>Last 14 days</h2>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <!-- Barcode scanner modal -->
+  <div id="scanModal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Scan barcode</h2>
+        <button id="btnCloseScan" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <video id="scanVideo" playsinline muted></video>
+      <p id="scanStatus" class="scan-status">Point the camera at a product barcode.</p>
+      <div class="btn-row">
+        <input id="barcodeInput" type="text" inputmode="numeric" placeholder="Or type barcode digits">
+        <button id="btnBarcodeLookup" class="btn primary small">Look up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product confirm modal -->
+  <div id="productModal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Add product</h2>
+        <button id="btnCloseProduct" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="productDetails" class="product-details"></div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button id="btnCloseSettings" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <label class="field-label" for="goalInput">Daily calorie goal</label>
+      <input id="goalInput" type="number" inputmode="numeric" min="0" step="50">
+
+      <label class="field-label" for="cutoffInput">New day starts at (0–6, hour)</label>
+      <input id="cutoffInput" type="number" inputmode="numeric" min="0" max="6">
+      <p class="hint">Snacks after midnight before this hour count toward the previous day.</p>
+
+      <div class="divider"></div>
+      <h3>Optional: AI estimation (needs an API key)</h3>
+      <p class="hint">Works without a key too — the built-in food database and Open Food Facts are free. Add a key only if you want smarter estimates for complex dishes.</p>
+      <label class="field-label" for="aiProvider">Provider</label>
+      <select id="aiProvider">
+        <option value="">None (default)</option>
+        <option value="mistral">Mistral (free tier available)</option>
+        <option value="openai">OpenAI</option>
+        <option value="custom">Custom (OpenAI-compatible)</option>
+      </select>
+      <div id="aiKeyRow" hidden>
+        <label class="field-label" for="aiKey">API key (stored only on this device)</label>
+        <input id="aiKey" type="password" autocomplete="off" placeholder="sk-...">
+        <label class="field-label" for="aiModel">Model</label>
+        <input id="aiModel" type="text" placeholder="mistral-small-latest / gpt-4o-mini">
+        <label class="field-label" for="aiBaseUrl">Base URL (custom provider only)</label>
+        <input id="aiBaseUrl" type="url" placeholder="https://.../v1">
+      </div>
+
+      <div class="divider"></div>
+      <h3>Data</h3>
+      <div class="btn-row">
+        <button id="btnExport" class="btn ghost small">Export JSON</button>
+        <button id="btnImport" class="btn ghost small">Import JSON</button>
+        <button id="btnClear" class="btn danger small">Clear all data</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json" hidden>
+      <p class="about">All data is stored on your device only. No ads, no accounts, no tracking.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="js/foods.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/off.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
