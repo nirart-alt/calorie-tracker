@@ -517,7 +517,15 @@
 
   /* ---------- wiring ---------- */
 
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    if (!secure) return;
+    navigator.serviceWorker.register("sw.js").catch(function () { /* offline shell unavailable */ });
+  }
+
   function init() {
+    registerServiceWorker();
     $("btnPrevDay").addEventListener("click", function () { shiftViewDate(-1); });
     $("btnNextDay").addEventListener("click", function () { shiftViewDate(1); });
     $("btnToday").addEventListener("click", function () { viewDate = dayKeyFor(Date.now()); render(); });
